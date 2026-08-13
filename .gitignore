@@ -1,0 +1,10 @@
+# Real config holds your DB password - never commit it
+config.bat
+
+# Backup output and logs
+backup files/*.sql
+backup files/*.sql.zip
+backup_log.txt
+
+# Keep the folder itself tracked
+!backup files/.gitkeep
