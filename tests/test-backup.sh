@@ -38,7 +38,8 @@ echo "server: $(sql -e 'SELECT VERSION()')   dump: $("$real" --version)"
 sql <<SQL || exit 1
 DROP DATABASE IF EXISTS shop; DROP DATABASE IF EXISTS shop_old; DROP USER IF EXISTS backup_test;
 CREATE DATABASE shop_old; CREATE TABLE shop_old.note (id INT); INSERT INTO shop_old.note VALUES (7);
-CREATE DATABASE shop CHARACTER SET utf8mb4; USE shop;
+CREATE DATABASE shop CHARACTER SET utf8mb4;
+USE shop;
 CREATE TABLE fruit (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80), price DECIMAL(6,2), picture BLOB, bought DATETIME NULL) ENGINE=InnoDB;
 CREATE TABLE log (id INT AUTO_INCREMENT PRIMARY KEY, what TEXT) ENGINE=InnoDB;
 CREATE VIEW cheap AS SELECT name FROM fruit WHERE price < 1;
@@ -67,8 +68,7 @@ run
 show
 is 'a backup works, with a user that can only read' "$code" 0
 first=$(files)
-[[ $first =~ ^shop_[0-9]{4}(-[0-9]{2}){2}_[0-9]{2}(-[0-9]{2}){2}\.sql$ ]]
-is 'the file name has the date' "$?" 0
+is 'the file name has the date' "$(grep -cE '^shop_[0-9]{4}(-[0-9]{2}){2}_[0-9]{2}(-[0-9]{2}){2}\.sql$' <<<"$first")" 1
 is 'only you can read the backup' "$(stat -c %a "$box/$first")" 600
 sql -e 'DROP DATABASE shop'
 is 'the shop is gone' "$(sql -e "SHOW DATABASES LIKE 'shop'")" ''
@@ -95,8 +95,8 @@ is 'MYSQLDUMP_PATH is used' "$code/$(grep -c -- '--single-transaction' "$work/se
 is 'the password is not in the process list or the environment' "$(grep -cF "$secret" "$work/seen")" 0
 
 empty_box
-kept='holiday.sql shop_2026-01-03.sql shop_copy_2026-01-01_03-00-00.sql shop_old_2026-01-01_03-00-00.sql'
-for name in $kept shop_2026-01-01_03-00-00.sql shop_2026-01-02_03-00-00.sql.gz; do touch -d '30 days ago' "$box/$name"; done
+kept=(holiday.sql shop_2026-01-03.sql shop_copy_2026-01-01_03-00-00.sql shop_old_2026-01-01_03-00-00.sql)
+for name in "${kept[@]}" shop_2026-01-01_03-00-00.sql shop_2026-01-02_03-00-00.sql.gz; do touch -d '30 days ago' "$box/$name"; done
 touch -d '3 days ago' "$box/shop_2026-01-04_03-00-00.sql"
 everything=$(files)
 
@@ -156,7 +156,7 @@ run
 show
 is 'the next good backup works' "$code" 0
 new=$(comm -13 <(printf '%s\n' "$everything") <(files))
-is 'now the two old ones are gone, and only those' "$(files | grep -vxF "$new")" "$(printf '%s\n' $kept shop_2026-01-04_03-00-00.sql | sort)"
+is 'now the two old ones are gone, and only those' "$(files | grep -vxF "$new")" "$(printf '%s\n' "${kept[@]}" shop_2026-01-04_03-00-00.sql | sort)"
 mv "$work/config.sh" "$work/config.off"
 "$work/backup.sh" >/dev/null 2>&1
 is 'no config.sh: exit code 2' "$?" 2
