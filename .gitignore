@@ -1,10 +1,14 @@
-# Real config holds your DB password - never commit it
+# Real config and login hold your DB password - never commit them
 config.bat
+config.sh
+login.cnf
 
 # Backup output and logs
 backup files/*.sql
 backup files/*.sql.zip
+backup files/*.sql.gz
 backup files/*.part
+backup files/*.part.gz
 backup_log.txt
 
 # Keep the folder itself tracked

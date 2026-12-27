@@ -1,11 +1,71 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
-  test:
+  windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-backup.ps1
         shell: cmd
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-real-database.ps1
+        shell: cmd
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mysql:8.0', 'mysql:8.4', 'mysql:9', 'mariadb:10.11', 'mariadb:11.8', 'mariadb:12']
+    name: linux (${{ matrix.image }})
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the database
+        run: |
+          docker run -d --name db -v "$PWD:/repo:ro" --tmpfs /small:size=512k,mode=1777 \
+            -e MYSQL_ROOT_PASSWORD=throwaway -e MARIADB_ROOT_PASSWORD=throwaway ${{ matrix.image }}
+          docker exec -u mysql db sh -c 'umask 077; printf "[client]\nuser=root\npassword=throwaway\n" > /tmp/root.cnf'
+          for try in $(seq 90); do
+            docker exec -u mysql db sh -c '$(command -v mariadb || command -v mysql) --defaults-file=/tmp/root.cnf -h 127.0.0.1 --protocol=tcp -e "SELECT 1"' >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          docker logs db; exit 1
+      - name: Back up, restore, compare, break things
+        run: docker exec -u mysql -e ROOT_LOGIN=/tmp/root.cnf -e SMALL_DISK=/small db bash /repo/tests/test-backup.sh
+
+  timer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck backup.sh config.example.sh tests/test-backup.sh
+      - name: Set it up the way the readme says and let the timer's service run
+        run: |
+          sudo systemctl start mysql
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE shop; CREATE TABLE shop.fruit (name TEXT); INSERT INTO shop.fruit VALUES ('apple');
+            CREATE USER 'backup'@'localhost' IDENTIFIED BY 'yourpassword';
+            GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES, PROCESS ON *.* TO 'backup'@'localhost';"
+          cp -r . ~/mysql-backup
+          cd ~/mysql-backup
+          cp config.example.sh config.sh
+          install -m 600 login.example.cnf login.cnf
+          sed -i "s/your_database_name/shop/" config.sh
+          mkdir -p ~/.config/systemd/user
+          cp systemd/mysql-backup.* ~/.config/systemd/user/
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          for try in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/bus" ] && break; sleep 1; done
+          systemd-analyze --user verify ~/.config/systemd/user/mysql-backup.timer
+          systemctl --user daemon-reload
+          systemctl --user enable --now mysql-backup.timer
+          systemctl --user list-timers mysql-backup.timer
+          systemctl --user start mysql-backup.service
+          cat backup_log.txt
+          ls -l "backup files"
+          grep apple "backup files"/shop_*.sql
