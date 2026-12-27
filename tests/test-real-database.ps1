@@ -22,7 +22,7 @@ function Check($name, $ok) {
 }
 
 & "$bin\mysqld.exe" --no-defaults --initialize-insecure "--datadir=$work\data"
-$server = Start-Process "$bin\mysqld.exe" -ArgumentList '--no-defaults', "--datadir=$work\data", "--port=$port", '--bind-address=127.0.0.1', '--mysqlx=0', '--gtid-mode=ON', '--enforce-gtid-consistency=ON' -PassThru -WindowStyle Hidden
+$server = Start-Process "$bin\mysqld.exe" -ArgumentList '--no-defaults', "--datadir=$work\data", "--port=$port", '--bind-address=127.0.0.1', '--mysqlx=0', '--no-monitor', '--gtid-mode=ON', '--enforce-gtid-consistency=ON' -PassThru -WindowStyle Hidden
 try {
     $ErrorActionPreference = 'Continue'
     foreach ($try in 1..60) {
@@ -62,6 +62,7 @@ set "MYSQLDUMP_PATH=$bin\mysqldump.exe"
     Check 'the restore has no errors' ($LASTEXITCODE -eq 0)
     Check 'restored into the same server: everything is the same' ($before -and (Fingerprint) -ceq $before)
 } finally {
-    Stop-Process -Id $server.Id -Force
+    & "$bin\mysqladmin.exe" --no-defaults -h 127.0.0.1 -P $port -u root shutdown
+    if (-not $server.WaitForExit(30000)) { Stop-Process -Id $server.Id -Force }
 }
 exit $failed

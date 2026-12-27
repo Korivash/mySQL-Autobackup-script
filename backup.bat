@@ -102,7 +102,7 @@ set "OUTFILE=%OUTFILE%.zip"
 
 :cleanup
 if not "%RETENTION_DAYS%"=="0" (
-    for /f "delims=" %%D in ('%PS% -File "%SCRIPT_DIR%remove-old-backups.ps1" -Folder "%BACKUP_DIR%" -Name "%PREFIX%" -Days "%RETENTION_DAYS%" -Keep "%OUTFILE%"') do call :log "%%D"
+    for /f "delims=" %%D in ('%PS% -File "%SCRIPT_DIR%remove-old-backups.ps1" -Folder "%BACKUP_DIR%\." -Name "%PREFIX%" -Days "%RETENTION_DAYS%" -Keep "%PREFIX%_%TIMESTAMP%"') do call :log "%%D"
 )
 
 call :log "Backup finished: %OUTFILE%"
