@@ -47,17 +47,22 @@ if not defined TIMESTAMP (
 )
 
 if defined DB_NAME (
-    set "OUTFILE=%BACKUP_DIR%\%DB_NAME%_%TIMESTAMP%.sql"
+    set "PREFIX=%DB_NAME%"
     set DUMP_TARGET=--databases "%DB_NAME%"
 ) else (
-    set "OUTFILE=%BACKUP_DIR%\all_databases_%TIMESTAMP%.sql"
+    set "PREFIX=all_databases"
     set "DUMP_TARGET=--all-databases"
 )
+set "OUTFILE=%BACKUP_DIR%\%PREFIX%_%TIMESTAMP%.sql"
 call :log "Backing up to %OUTFILE%"
+
+rem With GTIDs in it, a dump cannot be restored on the server it came from.
+set "GTID_OPTION="
+"%MYSQLDUMP_EXE%" --no-defaults --help 2>nul | findstr /c:"--set-gtid-purged" >nul && set "GTID_OPTION=--set-gtid-purged=OFF"
 
 set "DUMP_STDERR=%TEMP%\backup_stderr_%RANDOM%%RANDOM%.txt"
 set "MYSQL_PWD=%DB_PASSWORD%"
-"%MYSQLDUMP_EXE%" -h "%DB_HOST%" -P "%DB_PORT%" -u "%DB_USER%" --single-transaction --routines --triggers --events %DUMP_TARGET% > "%OUTFILE%.part" 2> "%DUMP_STDERR%"
+"%MYSQLDUMP_EXE%" -h "%DB_HOST%" -P "%DB_PORT%" -u "%DB_USER%" --single-transaction --routines --triggers --events %GTID_OPTION% %DUMP_TARGET% > "%OUTFILE%.part" 2> "%DUMP_STDERR%"
 set "DUMP_RESULT=%ERRORLEVEL%"
 set "MYSQL_PWD="
 
@@ -96,7 +101,9 @@ del "%OUTFILE%"
 set "OUTFILE=%OUTFILE%.zip"
 
 :cleanup
-if not "%RETENTION_DAYS%"=="0" forfiles /p "%BACKUP_DIR%" /m *.sql* /d -%RETENTION_DAYS% /c "cmd /c del @path" >nul 2>&1
+if not "%RETENTION_DAYS%"=="0" (
+    for /f "delims=" %%D in ('%PS% -File "%SCRIPT_DIR%remove-old-backups.ps1" -Folder "%BACKUP_DIR%" -Name "%PREFIX%" -Days "%RETENTION_DAYS%" -Keep "%OUTFILE%"') do call :log "%%D"
+)
 
 call :log "Backup finished: %OUTFILE%"
 exit /b 0
