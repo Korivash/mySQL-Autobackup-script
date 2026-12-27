@@ -1,0 +1,11 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-backup.ps1
+        shell: cmd

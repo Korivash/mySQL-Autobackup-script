@@ -4,6 +4,7 @@ config.bat
 # Backup output and logs
 backup files/*.sql
 backup files/*.sql.zip
+backup files/*.part
 backup_log.txt
 
 # Keep the folder itself tracked
