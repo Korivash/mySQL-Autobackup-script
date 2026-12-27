@@ -108,7 +108,7 @@ CREATE USER 'backup'@'localhost' IDENTIFIED BY 'a-long-password';
 GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES, PROCESS ON *.* TO 'backup'@'localhost';
 ```
 
-Stored procedures need one more right, and it depends on your database: `SHOW CREATE ROUTINE` on MariaDB 11.3 and newer, `SHOW_ROUTINE` on MySQL 8.0.20 and newer.
+Stored procedures need one more right, and it depends on your database: `SHOW CREATE ROUTINE` on MariaDB 11.3 and newer, `SHOW_ROUTINE` on MySQL 8.0.20 and newer. If your MySQL runs with `gtid_mode=ON`, as MySQL 9.7 does without any settings, add `FLUSH_TABLES` too.
 
 ## Getting your data back
 
@@ -137,7 +137,7 @@ Look in `backup_log.txt` first. The error from `mysqldump` is in there, word for
 | `the dump stops in the middle` | `mysqldump` said it was done, but the end is missing. Look at the lines above it in the log |
 | `mysqldump/mariadb-dump could not be found` | Install the client tools, or set `MYSQLDUMP_PATH` |
 | `Can't connect to server` | The database is not running, or `DB_HOST` / `DB_PORT` are wrong |
-| `Couldn't execute 'SHOW ...'` | The database user is missing a right, see the tip above |
+| `Couldn't execute 'SHOW ...'` or `'FLUSH ...'` | The database user is missing a right, see the tip above |
 | Works by double-click, not in the Task Scheduler | The task's user cannot reach the folder. Do not keep the backups on a mapped drive letter |
 | `Unknown command '\-'` while restoring | The dump is from a new MariaDB and the client is old. Restore it with the `mariadb` client of the same version |
 

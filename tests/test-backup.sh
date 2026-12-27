@@ -53,6 +53,7 @@ CREATE USER backup_test IDENTIFIED BY '${secret//$quote/$quote$quote}';
 GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES, PROCESS ON *.* TO backup_test;
 SQL
 sql -e 'GRANT SHOW_ROUTINE ON *.* TO backup_test' 2>/dev/null || sql -e 'GRANT SHOW CREATE ROUTINE ON *.* TO backup_test' 2>/dev/null
+[[ $(sql -e "SHOW VARIABLES LIKE 'gtid_mode'") != *ON ]] || sql -e 'GRANT FLUSH_TABLES ON *.* TO backup_test'
 
 fingerprint() {
     sql -e "SELECT id, HEX(name), price, HEX(picture), bought FROM shop.fruit ORDER BY id; SELECT id, SHA2(what, 256) FROM shop.log ORDER BY id; SELECT HEX(name) FROM shop.cheap;
