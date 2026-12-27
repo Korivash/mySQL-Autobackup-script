@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up the MySQL or MariaDB database
+
+[Service]
+Type=oneshot
+ExecStart=%h/mysql-backup/backup.sh
+Nice=10
