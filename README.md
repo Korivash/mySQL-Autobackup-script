@@ -99,7 +99,7 @@ They are in `config.bat` on Windows and in `config.sh` on Linux. Git ignores the
 
 Keep the quotes around each setting. In `config.bat`, a `%` in a password has to be written as `%%`. In `login.cnf`, a `\` has to be written as `\\`.
 
-**What gets deleted:** on Windows, everything named `*.sql` or `*.sql.zip` in the backup folder that is too old, so keep nothing else in there. On Linux, only files named like this script names them, for the database in `DB_NAME`.
+**What gets deleted:** only files with this script's own names, `<DB_NAME>_2026-12-26_03-00-00.sql`, also with `.zip` or `.gz` at the end. Every other file in the folder stays, and so do backups of another database. If you change `DB_NAME`, or still have files from the very first version of this script (`shop_20262612_030000.sql`), delete the old ones by hand.
 
 **A tip:** do not use `root`. A user that can only read is enough:
 
@@ -139,7 +139,7 @@ Look in `backup_log.txt` first. The error from `mysqldump` is in there, word for
 | `Can't connect to server` | The database is not running, or `DB_HOST` / `DB_PORT` are wrong |
 | `Couldn't execute 'SHOW ...'` or `'FLUSH ...'` | The database user is missing a right, see the tip above |
 | Works by double-click, not in the Task Scheduler | The task's user cannot reach the folder. Do not keep the backups on a mapped drive letter |
-| `GTID_PURGED cannot be changed` while restoring | The backup was made on Windows from a MySQL server with `gtid_mode=ON`. Delete the `SET @@GLOBAL.GTID_PURGED=...;` statement near the top of the file. The Linux script leaves it out |
+| `GTID_PURGED cannot be changed` while restoring | The backup is from version 2.0.0 or older. Delete the `SET @@GLOBAL.GTID_PURGED=...;` statement near the top of the file. Newer backups do not have it |
 | `Unknown command '\-'` while restoring | The dump is from a new MariaDB and the client is old. Restore it with the `mariadb` client of the same version |
 
 ## Good to know
@@ -154,6 +154,7 @@ Look in `backup_log.txt` first. The error from `mysqldump` is in there, word for
 |---|---|
 | `backup.bat`, `backup.sh` | The backup, for Windows and for Linux |
 | `resolve-mysqldump.ps1` | Windows: looks for `mysqldump`, installs it if you allowed that |
+| `remove-old-backups.ps1` | Windows: deletes backups that are too old |
 | `config.example.bat`, `config.example.sh`, `login.example.cnf` | Settings to copy |
 | `systemd/` | The timer for Linux |
 | `tests/` | Back up, delete, restore and compare on MySQL 8.0, 8.4 and 9 and MariaDB 10.11, 11.8 and 12, plus wrong passwords, full disks and broken dumps. Needs a throwaway server; `test-backup.ps1` needs none |

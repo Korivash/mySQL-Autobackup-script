@@ -15,6 +15,15 @@ jobs:
         shell: cmd
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-real-database.ps1
         shell: cmd
+      - name: The same with MySQL 9.7
+        shell: powershell
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $zip = "$env:RUNNER_TEMP\mysql.zip"
+          Invoke-WebRequest -UseBasicParsing https://cdn.mysql.com/archives/mysql-9.7/mysql-9.7.4-winx64.zip -OutFile $zip
+          tar -xf $zip -C $env:RUNNER_TEMP
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-real-database.ps1 -Bin "$env:RUNNER_TEMP\mysql-9.7.4-winx64\bin"
+          exit $LASTEXITCODE
 
   linux:
     runs-on: ubuntu-latest
