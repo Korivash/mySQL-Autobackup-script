@@ -139,6 +139,7 @@ Look in `backup_log.txt` first. The error from `mysqldump` is in there, word for
 | `Can't connect to server` | The database is not running, or `DB_HOST` / `DB_PORT` are wrong |
 | `Couldn't execute 'SHOW ...'` or `'FLUSH ...'` | The database user is missing a right, see the tip above |
 | Works by double-click, not in the Task Scheduler | The task's user cannot reach the folder. Do not keep the backups on a mapped drive letter |
+| `GTID_PURGED cannot be changed` while restoring | The backup was made on Windows from a MySQL server with `gtid_mode=ON`. Delete the `SET @@GLOBAL.GTID_PURGED=...;` statement near the top of the file. The Linux script leaves it out |
 | `Unknown command '\-'` while restoring | The dump is from a new MariaDB and the client is old. Restore it with the `mariadb` client of the same version |
 
 ## Good to know

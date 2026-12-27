@@ -69,6 +69,8 @@ outfile=$folder/${prefix}_$stamp.sql
 options=(--defaults-file="$LOGIN_FILE" --host="$DB_HOST")
 [[ -z $DB_PORT ]] || options+=(--port="$DB_PORT")
 options+=(--single-transaction --routines --triggers --events --comments)
+# With GTIDs in it, a dump cannot be restored on the server it came from.
+if "$dump" --no-defaults --help 2>/dev/null | grep -- --set-gtid-purged >/dev/null; then options+=(--set-gtid-purged=OFF); fi
 if [[ -n $DB_NAME ]]; then options+=(--databases "$DB_NAME"); else options+=(--all-databases); fi
 
 say "Backing up to $outfile"
