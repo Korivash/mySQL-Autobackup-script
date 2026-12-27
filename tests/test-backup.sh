@@ -55,7 +55,7 @@ SQL
 sql -e 'GRANT SHOW_ROUTINE ON *.* TO backup_test' 2>/dev/null || sql -e 'GRANT SHOW CREATE ROUTINE ON *.* TO backup_test' 2>/dev/null
 
 fingerprint() {
-    sql -e "SELECT id, HEX(name), price, HEX(picture), bought FROM shop.fruit ORDER BY id; SELECT id, MD5(what) FROM shop.log ORDER BY id; SELECT HEX(name) FROM shop.cheap;
+    sql shop -e "SELECT id, HEX(name), price, HEX(picture), bought FROM shop.fruit ORDER BY id; SELECT id, MD5(what) FROM shop.log ORDER BY id; SELECT HEX(name) FROM shop.cheap;
         SHOW CREATE TABLE shop.fruit; SHOW CREATE TABLE shop.log; SHOW CREATE VIEW shop.cheap; CALL shop.total();
         SELECT trigger_name, action_statement FROM information_schema.triggers WHERE trigger_schema='shop';
         SELECT routine_name, routine_definition FROM information_schema.routines WHERE routine_schema='shop';
